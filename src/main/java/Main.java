@@ -32,7 +32,7 @@ public class Main {
                 ChatCompletionCreateParams.builder()
                         .model("anthropic/claude-haiku-4.5")
                         .addUserMessage(prompt)
-                        .tools(readTool.class)
+                        .addTool(readTool.class)
                         .build()
         );
 
