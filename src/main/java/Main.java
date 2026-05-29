@@ -2,9 +2,6 @@ import com.openai.client.OpenAIClient;
 import com.openai.client.okhttp.OpenAIOkHttpClient;
 import com.openai.models.chat.completions.ChatCompletion;
 import com.openai.models.chat.completions.ChatCompletionCreateParams;
-import com.openai.models.chat.completions.ChatCompletionTool;
-import com.openai.models.chat.completions.FunctionDefinition;
-import com.openai.models.shared.FunctionParameters;
 import tools.ReadTool;
 
 public class Main {
