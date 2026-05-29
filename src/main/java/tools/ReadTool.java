@@ -9,6 +9,6 @@ import com.fasterxml.jackson.annotation.JsonPropertyDescription;
 public class ReadTool {
 
     @JsonPropertyDescription("The path to the file to read")
-    @JsonProperty("file_path")
+    @JsonProperty(value = "file_path", required = true)
     public String filePath;
 }
