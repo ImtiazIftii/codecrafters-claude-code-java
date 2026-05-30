@@ -39,7 +39,7 @@ public class Main {
                         .model("anthropic/claude-haiku-4.5")
                         .addUserMessage(prompt)
                         .addTool(ChatCompletionTool.builder()
-    .type(ChatCompletionTool.Type.FUNCTION)
+    .type(JsonValue.from("function"))
     .function(FunctionDefinition.builder()
         .name("Read")
         .description("Read and return the contents of a file")
