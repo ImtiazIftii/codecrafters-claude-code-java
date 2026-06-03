@@ -42,69 +42,70 @@ public class Main {
 
         List<ChatCompletionMessageParam> messages = new ArrayList<>();
         messages.add(ChatCompletionMessageParam.ofUser(
-            ChatCompletionUserMessageParam.builder()
-                .content(prompt)
-                .build()
-        ));
+                ChatCompletionUserMessageParam.builder()
+                        .content(prompt)
+                        .build()));
 
         ObjectMapper mapper = new ObjectMapper();
 
         while (true) {
             ChatCompletion response = client.chat().completions().create(
-                ChatCompletionCreateParams.builder()
-                    .model("anthropic/claude-haiku-4.5")
-                    .messages(messages)
-                    .addTool(ChatCompletionTool.builder()
-                        .type(JsonValue.from("function"))
-                        .function(FunctionDefinition.builder()
-                            .name("Read")
-                            .description("Read and return the contents of a file")
-                            .parameters(FunctionParameters.builder()
-                                .putAdditionalProperty("type", JsonValue.from("object"))
-                                .putAdditionalProperty("properties", JsonValue.from(Map.of(
-                                    "file_path", Map.of(
-                                        "type", "string",
-                                        "description", "The path to the file to read"))))
-                                .putAdditionalProperty("required", JsonValue.from(List.of("file_path")))
-                                .build())
-                            .build())
-                        .build())
-                    .addTool(ChatCompletionTool.builder()
-                        .type(JsonValue.from("function"))
-                        .function(FunctionDefinition.builder()
-                            .name("Write")
-                            .description("Write content to a file")
-                            .parameters(FunctionParameters.builder()
-                                .putAdditionalProperty("type", JsonValue.from("object"))
-                                .putAdditionalProperty("properties", JsonValue.from(Map.of(
-                                    "file_path", Map.of(
-                                        "type", "string",
-                                        "description", "The path of the file to write to"),
-                                    "content", Map.of(
-                                        "type", "string",
-                                        "description", "The content to write to the file"
-                                    )
-                                )))
-                                .putAdditionalProperty("required", JsonValue.from(List.of("file_path", "content")))
-                                .build())
-                            .build())
-                        .build())
-.addTool(ChatCompletionTool.builder()
-    .type(JsonValue.from("function"))
-    .function(FunctionDefinition.builder()
-        .name("Bash")
-        .description("Execute a shell command")
-        .parameters(FunctionParameters.builder()
-            .putAdditionalProperty("type", JsonValue.from("object"))
-            .putAdditionalProperty("properties", JsonValue.from(Map.of(
-                "command", Map.of(
-                    "type", "string",
-                    "description", "The command to execute"))))
-            .putAdditionalProperty("required", JsonValue.from(List.of("command")))
-            .build())
-        .build())
-    .build())
-);
+                    ChatCompletionCreateParams.builder()
+                            .model("anthropic/claude-haiku-4.5")
+                            .messages(messages)
+                            .addTool(ChatCompletionTool.builder()
+                                    .type(JsonValue.from("function"))
+                                    .function(FunctionDefinition.builder()
+                                            .name("Read")
+                                            .description("Read and return the contents of a file")
+                                            .parameters(FunctionParameters.builder()
+                                                    .putAdditionalProperty("type", JsonValue.from("object"))
+                                                    .putAdditionalProperty("properties", JsonValue.from(Map.of(
+                                                            "file_path", Map.of(
+                                                                    "type", "string",
+                                                                    "description", "The path to the file to read"))))
+                                                    .putAdditionalProperty("required",
+                                                            JsonValue.from(List.of("file_path")))
+                                                    .build())
+                                            .build())
+                                    .build())
+                            .addTool(ChatCompletionTool.builder()
+                                    .type(JsonValue.from("function"))
+                                    .function(FunctionDefinition.builder()
+                                            .name("Write")
+                                            .description("Write content to a file")
+                                            .parameters(FunctionParameters.builder()
+                                                    .putAdditionalProperty("type", JsonValue.from("object"))
+                                                    .putAdditionalProperty("properties", JsonValue.from(Map.of(
+                                                            "file_path", Map.of(
+                                                                    "type", "string",
+                                                                    "description", "The path of the file to write to"),
+                                                            "content", Map.of(
+                                                                    "type", "string",
+                                                                    "description",
+                                                                    "The content to write to the file"))))
+                                                    .putAdditionalProperty("required",
+                                                            JsonValue.from(List.of("file_path", "content")))
+                                                    .build())
+                                            .build())
+                                    .build())
+                            .addTool(ChatCompletionTool.builder()
+                                    .type(JsonValue.from("function"))
+                                    .function(FunctionDefinition.builder()
+                                            .name("Bash")
+                                            .description("Execute a shell command")
+                                            .parameters(FunctionParameters.builder()
+                                                    .putAdditionalProperty("type", JsonValue.from("object"))
+                                                    .putAdditionalProperty("properties", JsonValue.from(Map.of(
+                                                            "command", Map.of(
+                                                                    "type", "string",
+                                                                    "description", "The command to execute"))))
+                                                    .putAdditionalProperty("required",
+                                                            JsonValue.from(List.of("command")))
+                                                    .build())
+                                            .build())
+                                    .build())
+                            .build());
 
             if (response.choices().isEmpty()) {
                 throw new RuntimeException("no choices in response");
@@ -114,13 +115,12 @@ public class Main {
             // when running tests.
             var message = response.choices().get(0).message();
 
-            //Adding response to the history
+            // Adding response to the history
             messages.add(ChatCompletionMessageParam.ofAssistant(
-                com.openai.models.chat.completions.ChatCompletionAssistantMessageParam.builder()
-                    .content(message.content().orElse(""))
-                    .toolCalls(message.toolCalls().orElse(List.of()))
-                    .build()
-            ));
+                    com.openai.models.chat.completions.ChatCompletionAssistantMessageParam.builder()
+                            .content(message.content().orElse(""))
+                            .toolCalls(message.toolCalls().orElse(List.of()))
+                            .build()));
 
             var toolCalls = message.toolCalls();
 
@@ -141,29 +141,28 @@ public class Main {
                 if ("Read".equals(functionName)) {
                     String filePath = argumentsJson.get("file_path").asText();
                     result = Files.readString(Path.of(filePath));
-                } 
-                
+                }
+
                 if ("Write".equals(functionName)) {
                     String filePath = argumentsJson.get("file_path").asText();
                     String content = argumentsJson.get("content").asText();
                     Files.writeString(Path.of(filePath), content);
                     result = "File written successfully";
                 }
-                if("Bash".equals(functionName)){
+                if ("Bash".equals(functionName)) {
                     String command = argumentsJson.get("command").asText();
                     Process process = Runtime.getRuntime().exec(
-                        new String[]{"sh","-c",command});
-                        String stdout = new String(process.getInputStream().readAllBytes());
-                        String stderr = new String(process.getErrorStream().readAllBytes());
-                        process.waitFor();
-                        result = stdout + stderr;
+                            new String[] { "sh", "-c", command });
+                    String stdout = new String(process.getInputStream().readAllBytes());
+                    String stderr = new String(process.getErrorStream().readAllBytes());
+                    process.waitFor();
+                    result = stdout + stderr;
                 }
                 messages.add(ChatCompletionMessageParam.ofTool(
-                    ChatCompletionToolMessageParam.builder()
-                        .toolCallId(toolCall.id())
-                        .content(result)
-                        .build()
-                ));
+                        ChatCompletionToolMessageParam.builder()
+                                .toolCallId(toolCall.id())
+                                .content(result)
+                                .build()));
             }
         }
     }
