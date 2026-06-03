@@ -16,8 +16,6 @@ import com.openai.models.chat.completions.ChatCompletionUserMessageParam;
 import java.util.ArrayList;
 import com.openai.models.chat.completions.ChatCompletionToolMessageParam;
 
-
-
 public class Main {
     public static void main(String[] args) throws Exception {
         if (args.length < 2 || !"-p".equals(args[0])) {
@@ -49,76 +47,102 @@ public class Main {
                 .build()
         ));
 
-        while(true){
-        ChatCompletion response = client.chat().completions().create(
+        ObjectMapper mapper = new ObjectMapper();
+
+        while (true) {
+            ChatCompletion response = client.chat().completions().create(
                 ChatCompletionCreateParams.builder()
-                        .model("anthropic/claude-haiku-4.5")
-                        .messages(messages)
-                        .addTool(ChatCompletionTool.builder()
-                                .type(JsonValue.from("function"))
-                                .function(FunctionDefinition.builder()
-                                        .name("Read")
-                                        .description("Read and return the contents of a file")
-                                        .parameters(FunctionParameters.builder()
-                                                .putAdditionalProperty("type", JsonValue.from("object"))
-                                                .putAdditionalProperty("properties", JsonValue.from(Map.of(
-                                                        "file_path", Map.of(
-                                                                "type", "string",
-                                                                "description", "The path to the file to read"))))
-                                                .putAdditionalProperty("required", JsonValue.from(List.of("file_path")))
-                                                .build())
-                                        .build())
+                    .model("anthropic/claude-haiku-4.5")
+                    .messages(messages)
+                    .addTool(ChatCompletionTool.builder()
+                        .type(JsonValue.from("function"))
+                        .function(FunctionDefinition.builder()
+                            .name("Read")
+                            .description("Read and return the contents of a file")
+                            .parameters(FunctionParameters.builder()
+                                .putAdditionalProperty("type", JsonValue.from("object"))
+                                .putAdditionalProperty("properties", JsonValue.from(Map.of(
+                                    "file_path", Map.of(
+                                        "type", "string",
+                                        "description", "The path to the file to read"))))
+                                .putAdditionalProperty("required", JsonValue.from(List.of("file_path")))
                                 .build())
-                        .build());
+                            .build())
+                        .build())
+                    .addTool(ChatCompletionTool.builder()
+                        .type(JsonValue.from("function"))
+                        .function(FunctionDefinition.builder()
+                            .name("Write")
+                            .description("Write content to a file")
+                            .parameters(FunctionParameters.builder()
+                                .putAdditionalProperty("type", JsonValue.from("object"))
+                                .putAdditionalProperty("properties", JsonValue.from(Map.of(
+                                    "file_path", Map.of(
+                                        "type", "string",
+                                        "description", "The path of the file to write to"),
+                                    "content", Map.of(
+                                        "type", "string",
+                                        "description", "The content to write to the file"
+                                    )
+                                )))
+                                .putAdditionalProperty("required", JsonValue.from(List.of("file_path", "content")))
+                                .build())
+                            .build())
+                        .build())
+                    .build()
+            );
 
-        
-                
-        if (response.choices().isEmpty()) {
-            throw new RuntimeException("no choices in response");
-        }
+            if (response.choices().isEmpty()) {
+                throw new RuntimeException("no choices in response");
+            }
 
-        // You can use print statements as follows for debugging, they'll be visible
-        // when running tests.
-        var message = response.choices().get(0).message();
+            // You can use print statements as follows for debugging, they'll be visible
+            // when running tests.
+            var message = response.choices().get(0).message();
 
-        //Adding response to the history
-        messages.add(ChatCompletionMessageParam.ofAssistant(
-            com.openai.models.chat.completions.ChatCompletionAssistantMessageParam.builder()
-                .content(message.content().orElse(""))
-                .toolCalls(message.toolCalls().orElse(List.of()))
-                .build()
-        ));
-
-        var toolCalls = message.toolCalls();
-
-        if(toolCalls.isEmpty() || toolCalls.get().isEmpty()){
-            System.out.println(message.content().orElse(""));
-            break;
-        }
-
-        for(var toolCall : toolCalls.get()){
-            String functionName = toolCall.function().name();
-            String arguments = toolCall.function().arguments();
-            String result = "";
-        
-            
-        if("Read".equals(functionName)){
-            var mapper = new ObjectMapper();
-            var argumentsJson = mapper.readTree(arguments);
-            String filePath = argumentsJson.get("file_path").asText();
-            result = Files.readString(Path.of(filePath));
-        }
-    
-            System.err.println("Tool call: " + functionName + " -> " + arguments);
-
-            messages.add(ChatCompletionMessageParam.ofTool(
-                ChatCompletionToolMessageParam.builder()
-                .toolCallId(toolCall.id())
-                .content(result)
-                .build()
+            //Adding response to the history
+            messages.add(ChatCompletionMessageParam.ofAssistant(
+                com.openai.models.chat.completions.ChatCompletionAssistantMessageParam.builder()
+                    .content(message.content().orElse(""))
+                    .toolCalls(message.toolCalls().orElse(List.of()))
+                    .build()
             ));
-          }
+
+            var toolCalls = message.toolCalls();
+
+            if (toolCalls.isEmpty() || toolCalls.get().isEmpty()) {
+                System.out.println(message.content().orElse(""));
+                break;
+            }
+
+            for (var toolCall : toolCalls.get()) {
+                String functionName = toolCall.function().name();
+                String arguments = toolCall.function().arguments();
+                String result = "";
+
+                System.err.println("Tool call: " + functionName + " -> " + arguments);
+
+                var argumentsJson = mapper.readTree(arguments);
+
+                if ("Read".equals(functionName)) {
+                    String filePath = argumentsJson.get("file_path").asText();
+                    result = Files.readString(Path.of(filePath));
+                } 
+                
+                if ("Write".equals(functionName)) {
+                    String filePath = argumentsJson.get("file_path").asText();
+                    String content = argumentsJson.get("content").asText();
+                    Files.writeString(Path.of(filePath), content);
+                    result = "File written successfully";
+                }
+
+                messages.add(ChatCompletionMessageParam.ofTool(
+                    ChatCompletionToolMessageParam.builder()
+                        .toolCallId(toolCall.id())
+                        .content(result)
+                        .build()
+                ));
+            }
         }
     }
 }
-
