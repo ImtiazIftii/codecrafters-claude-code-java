@@ -100,7 +100,7 @@ public class Main {
             String functionName = toolCall.function().name();
             String arguments = toolCall.function().arguments();
             String result = "";
-        }
+        
             
         if("Read".equals(functionName)){
             var mapper = new ObjectMapper();
@@ -117,6 +117,7 @@ public class Main {
                 .content(result)
                 .build()
             ));
+          }
         }
     }
 }
