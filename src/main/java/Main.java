@@ -90,7 +90,22 @@ public class Main {
                             .build())
                         .build())
                     .build()
-            );
+.addTool(ChatCompletionTool.builder()
+    .type(JsonValue.from("function"))
+    .function(FunctionDefinition.builder()
+        .name("Bash")
+        .description("Execute a shell command")
+        .parameters(FunctionParameters.builder()
+            .putAdditionalProperty("type", JsonValue.from("object"))
+            .putAdditionalProperty("properties", JsonValue.from(Map.of(
+                "command", Map.of(
+                    "type", "string",
+                    "description", "The command to execute"))))
+            .putAdditionalProperty("required", JsonValue.from(List.of("command")))
+            .build())
+        .build())
+    .build())
+);
 
             if (response.choices().isEmpty()) {
                 throw new RuntimeException("no choices in response");
@@ -135,7 +150,15 @@ public class Main {
                     Files.writeString(Path.of(filePath), content);
                     result = "File written successfully";
                 }
-
+                if("Bash".equals(functionName)){
+                    String command = argumentsJson.get("command").asText();
+                    Process process = Runtime.getRuntime().exec(
+                        new String[]{"sh","-c",command});
+                        String stdout = new String(process.getInputStream().readAllBytes());
+                        String stderr = new String(process.getErrorStream().readAllBytes());
+                        process.waitFor();
+                        result = stdout + stderr;
+                }
                 messages.add(ChatCompletionMessageParam.ofTool(
                     ChatCompletionToolMessageParam.builder()
                         .toolCallId(toolCall.id())
