@@ -89,7 +89,6 @@ public class Main {
                                 .build())
                             .build())
                         .build())
-                    .build()
 .addTool(ChatCompletionTool.builder()
     .type(JsonValue.from("function"))
     .function(FunctionDefinition.builder()
