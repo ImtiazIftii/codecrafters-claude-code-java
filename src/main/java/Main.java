@@ -11,6 +11,10 @@ import java.util.List;
 import com.fasterxml.jackson.databind.ObjectMapper; //this is needed to extract path from the JSON string
 import java.nio.file.Files;
 import java.nio.file.Path;
+import com.openai.models.chat.completions.ChatCompletionMessageParam;
+import com.openai.models.chat.completions.ChatCompletionUserMessageParam;
+import java.util.ArrayList;
+import com.openai.models.chat.completions.ChatCompletionToolMessageParam;
 
 
 
@@ -38,10 +42,18 @@ public class Main {
                 .baseUrl(baseUrl)
                 .build();
 
+        List<ChatCompletionMessageParam> messages = new ArrayList<>();
+        messages.add(ChatCompletionMessageParam.ofUser(
+            ChatCompletionUserMessageParam.builder()
+                .content(prompt)
+                .build()
+        ));
+
+        while(true){
         ChatCompletion response = client.chat().completions().create(
                 ChatCompletionCreateParams.builder()
                         .model("anthropic/claude-haiku-4.5")
-                        .addUserMessage(prompt)
+                        .messages(messages)
                         .addTool(ChatCompletionTool.builder()
                                 .type(JsonValue.from("function"))
                                 .function(FunctionDefinition.builder()
@@ -59,6 +71,8 @@ public class Main {
                                 .build())
                         .build());
 
+        
+                
         if (response.choices().isEmpty()) {
             throw new RuntimeException("no choices in response");
         }
@@ -66,22 +80,44 @@ public class Main {
         // You can use print statements as follows for debugging, they'll be visible
         // when running tests.
         var message = response.choices().get(0).message();
+
+        //Adding response to the history
+        messages.add(ChatCompletionMessageParam.ofAssistant(
+            com.openai.models.chat.completions.ChatCompletionAssistantMessageParam.builder()
+                .content(message.content().orElse(""))
+                .toolCalls(message.toolCalls().orElse(List.of()))
+                .build()
+        ));
+
         var toolCalls = message.toolCalls();
-        if(toolCalls.isPresent() && !toolCalls.get().isEmpty()){
-            var toolCall = toolCalls.get().get(0);
+
+        if(toolCalls.isEmpty() || toolCalls.get().isEmpty()){
+            System.out.println(message.content().orElse(""));
+            break;
+        }
+
+        for(var toolCall : toolCalls.get()){
             String functionName = toolCall.function().name();
             String arguments = toolCall.function().arguments();
+            String result = "";
+        }
             
-    if("Read".equals(functionName)){
+        if("Read".equals(functionName)){
             var mapper = new ObjectMapper();
             var argumentsJson = mapper.readTree(arguments);
             String filePath = argumentsJson.get("file_path").asText();
-            String fileContents = Files.readString(Path.of(filePath));
-            System.out.println(fileContents);
+            result = Files.readString(Path.of(filePath));
         }
-    }
-        else{
-            System.out.println(message.content().orElse(""));
+    
+            System.err.println("Tool call: " + functionName + " -> " + arguments);
+
+            messages.add(ChatCompletionMessageParam.ofTool(
+                ChatCompletionToolMessageParam.builder()
+                .toolCallId(toolCall.id())
+                .content(result)
+                .build()
+            ));
         }
     }
 }
+
